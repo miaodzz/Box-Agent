@@ -26,6 +26,10 @@ if TYPE_CHECKING:
 _VALID_STATUSES = ("pending", "in_progress", "completed", "blocked", "cancelled")
 _VALID_PRIORITIES = ("high", "medium", "low")
 _MAX_TODO_MODEL_CONTEXT_CHARS = 12_000
+_CREATE_EXAMPLE = (
+    '{"action":"create","todos":[{"task":"Check inputs","status":"in_progress"},'
+    '{"task":"Verify output","status":"pending"}]}'
+)
 
 
 def _todo_snapshot(items: list[dict]) -> dict[str, Any]:
@@ -207,7 +211,7 @@ class TodoStore:
                 raise ValueError("Each todo must be an object with string fields.")
             if action == "create":
                 if "id" in patch or "task" not in patch or "status" not in patch:
-                    raise ValueError("Create requires task and status. Omit id.")
+                    raise ValueError(f"Create requires task and status. Omit id. Example: {_CREATE_EXAMPLE}")
                 key = str(next_id)
                 next_id += 1
                 row = candidate[key] = {"id": key, "created_at": now}
@@ -292,8 +296,7 @@ class TodoWriteTool(Tool):
         return (
             "Create and update a user-visible task list for multi-step work.\n\n"
             "Use 'create' to append tasks and 'update' to modify existing tasks by ID. "
-            'Create without IDs, e.g. {"action":"create","todos":[{"task":"Check inputs","status":"in_progress"},'
-            '{"task":"Verify output","status":"pending"}]}. Use the returned IDs for updates. '
+            f"Create without IDs, e.g. {_CREATE_EXAMPLE}. Use the returned IDs for updates. "
             "Mark a task in_progress before starting it and completed once verified. "
             "Keep at most one task in_progress. You can complete the current task and start the next in one update. "
             "On a phase change, put this update before the next work call, even in the same batch. "

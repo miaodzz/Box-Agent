@@ -67,6 +67,16 @@ async def test_first_zero_and_zero_during_handoff(tools):
     assert reminder not in final.model_context
 
 
+async def test_create_with_id_returns_a_valid_retry_example(tools):
+    invalid = await tools.write.invoke({
+        "action": "create", "todos": [{"id": "1", "task": "Check inputs", "status": "pending"}],
+    })
+    assert not invalid.success and tools.store.list() == []
+    example, _ = json.JSONDecoder().raw_decode(invalid.error[invalid.error.index("{"):])
+    assert all("id" not in row for row in example["todos"])
+    assert (await tools.write.invoke(example)).success
+
+
 async def test_conflict_is_atomic_and_followup_still_works(tools):
     invalid = await create(tools, "in_progress", "in_progress", "in_progress")
     assert not invalid.success and "MULTIPLE_IN_PROGRESS" in invalid.error
